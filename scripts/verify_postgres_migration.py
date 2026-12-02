@@ -60,11 +60,22 @@ def create_pre_ownership_database(config: Config, engine) -> datetime:
             },
         )
 
-    # Apply the original published revision identifier before ownership migration.
+    # Apply the current short revision, then reproduce a database stamped
+    # with the original 33-character ID from the published SQLite workflow.
     command.upgrade(config, BASE_REVISION)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "ALTER TABLE alembic_version "
+                "ALTER COLUMN version_num TYPE VARCHAR(64)"
+            )
+        )
+        connection.execute(
+            text("UPDATE alembic_version SET version_num = :legacy_revision"),
+            {"legacy_revision": "0002_drop_redundant_task_id_index"},
+        )
 
-    # Apply the exact, already-published ownership revision. It inserts the
-    # legacy account with ID 1 without advancing PostgreSQL's SERIAL sequence.
+    # env.py normalizes the legacy stamp before Alembic resolves the graph.
     command.upgrade(config, "0003_users_task_owner")
     return now
 
