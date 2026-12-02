@@ -3,13 +3,21 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
 
 class UserCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: EmailStr
+    email: EmailStr = Field(max_length=254)
     password: str = Field(min_length=12, max_length=128)
 
     @field_validator("email")
@@ -35,8 +43,8 @@ class TokenRead(BaseModel):
 class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: EmailStr
-    password: str
+    email: EmailStr = Field(max_length=254)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class TaskStatus(str, Enum):
@@ -52,7 +60,7 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     description: str | None = Field(default=None, max_length=5000)
     status: TaskStatus = TaskStatus.pending
-    priority: int = Field(default=3, ge=1, le=5)
+    priority: StrictInt = Field(default=3, ge=1, le=5)
 
     @field_validator("title")
     @classmethod
@@ -69,7 +77,7 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=160)
     description: str | None = Field(default=None, max_length=5000)
     status: TaskStatus | None = None
-    priority: int | None = Field(default=None, ge=1, le=5)
+    priority: StrictInt | None = Field(default=None, ge=1, le=5)
 
     @field_validator("title")
     @classmethod
