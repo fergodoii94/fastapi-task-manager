@@ -50,5 +50,6 @@ jobs:
         run: pytest
       - name: Verify legacy ownership migration and generated IDs on PostgreSQL
         env:
+          ALLOW_DESTRUCTIVE_POSTGRES_TEST: "1"
           DATABASE_URL: postgresql+psycopg://task_manager:task_manager_test_password@localhost:5432/task_manager_test
         run: python scripts/verify_postgres_migration.py
