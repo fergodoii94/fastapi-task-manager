@@ -127,3 +127,24 @@ def test_invalid_priority_is_rejected(client):
 
 def test_missing_task_returns_404(client):
     assert client.get("/api/v1/tasks/999").status_code == 404
+
+
+
+def test_task_priority_rejects_boolean_and_float_values(client):
+    for invalid_priority in (True, 2.0, 2.5):
+        response = client.post(
+            "/api/v1/tasks",
+            json={"title": "Strict priority", "priority": invalid_priority},
+        )
+        assert response.status_code == 422
+
+    task = client.post("/api/v1/tasks", json={"title": "Patch priority"}).json()
+    for invalid_priority in (True, 2.0):
+        response = client.patch(
+            f"/api/v1/tasks/{task['id']}",
+            json={"priority": invalid_priority},
+        )
+        assert response.status_code == 422
+
+    unchanged = client.get(f"/api/v1/tasks/{task['id']}").json()
+    assert unchanged["priority"] == 3
