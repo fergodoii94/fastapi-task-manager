@@ -13,10 +13,16 @@ from sqlalchemy import create_engine, text
 
 BASE_REVISION = "0002_drop_task_idx"
 LEGACY_SENTINEL = "!account-disabled-by-migration!"
-EXPECTED_DATABASE = os.getenv("POSTGRES_TEST_DATABASE_NAME", "task_manager_test")
+EXPECTED_DATABASE = "task_manager_test"
+DESTRUCTIVE_OPT_IN = "ALLOW_DESTRUCTIVE_POSTGRES_TEST"
 
 
 def reset_schema(engine) -> None:
+    if os.getenv(DESTRUCTIVE_OPT_IN) != "1":
+        raise RuntimeError(
+            f"Refusing destructive migration test without {DESTRUCTIVE_OPT_IN}=1"
+        )
+
     with engine.begin() as connection:
         actual_database = connection.execute(text("SELECT current_database()")).scalar_one()
         if actual_database != EXPECTED_DATABASE:
