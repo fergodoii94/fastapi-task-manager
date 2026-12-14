@@ -4,7 +4,7 @@ from src.models import User
 from sqlalchemy.exc import IntegrityError
 
 from src.routes import auth as auth_routes
-from src.security import create_access_token
+from src.security import create_access_token, hash_password
 
 
 def register(client, email, password="correct-horse-battery"):
@@ -112,12 +112,28 @@ def test_registration_rejects_email_longer_than_database_column(client):
     assert response.status_code == 422
 
 
-def test_login_rejects_password_longer_than_registration_limit(client):
+def test_existing_account_with_password_over_128_characters_can_login(client):
+    legacy_password = "x" * 129
+    db_generator = app.dependency_overrides[get_db]()
+    db = next(db_generator)
+    try:
+        db.add(
+            User(
+                email="legacy-long-password@example.com",
+                password_hash=hash_password(legacy_password),
+            )
+        )
+        db.commit()
+    finally:
+        db_generator.close()
+
     response = client.post(
         "/api/v1/auth/login",
         json={
-            "email": "owner@example.com",
-            "password": "x" * 129,
+            "email": "legacy-long-password@example.com",
+            "password": legacy_password,
         },
     )
-    assert response.status_code == 422
+
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
