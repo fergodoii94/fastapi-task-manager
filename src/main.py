@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -22,7 +22,7 @@ def liveness_check() -> dict[str, str]:
 
 
 @app.get("/health/ready", tags=["health"])
-def readiness_check(db: Session = __import__("fastapi").Depends(get_db)) -> dict[str, str]:
+def readiness_check(db: Session = Depends(get_db)) -> dict[str, str]:
     """Report readiness only when the configured database can execute a query."""
     try:
         db.execute(text("SELECT 1"))
