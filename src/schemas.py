@@ -44,7 +44,9 @@ class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: EmailStr = Field(max_length=254)
-    password: str = Field(min_length=1, max_length=128)
+    # Existing accounts may have been created before registration introduced a
+    # 128-character cap. Do not block those users from authenticating.
+    password: str = Field(min_length=1)
 
 
 class TaskStatus(str, Enum):
