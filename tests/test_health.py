@@ -1,8 +1,6 @@
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from src.main import app
-
 
 def test_liveness_check_does_not_require_database(client):
     response = client.get("/health/live")
