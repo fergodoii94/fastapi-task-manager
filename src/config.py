@@ -26,7 +26,12 @@ class Settings(BaseSettings):
     @field_validator("auth_secret_key")
     @classmethod
     def normalize_auth_secret(cls, value: str) -> str:
-        return value.strip()
+        normalized = value.strip()
+        if len(normalized) < 32:
+            raise ValueError(
+                "AUTH_SECRET_KEY must contain at least 32 non-whitespace characters"
+            )
+        return normalized
 
     @model_validator(mode="after")
     def validate_security_settings(self) -> "Settings":
