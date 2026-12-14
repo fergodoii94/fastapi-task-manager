@@ -127,3 +127,90 @@ def test_invalid_priority_is_rejected(client):
 
 def test_missing_task_returns_404(client):
     assert client.get("/api/v1/tasks/999").status_code == 404
+
+
+
+def test_task_priority_rejects_boolean_and_float_values(client):
+    for invalid_priority in (True, 2.0, 2.5):
+        response = client.post(
+            "/api/v1/tasks",
+            json={"title": "Strict priority", "priority": invalid_priority},
+        )
+        assert response.status_code == 422
+
+    task = client.post("/api/v1/tasks", json={"title": "Patch priority"}).json()
+    for invalid_priority in (True, 2.0):
+        response = client.patch(
+            f"/api/v1/tasks/{task['id']}",
+            json={"priority": invalid_priority},
+        )
+        assert response.status_code == 422
+
+    unchanged = client.get(f"/api/v1/tasks/{task['id']}").json()
+    assert unchanged["priority"] == 3
+
+
+def test_task_ownership_isolation_between_users(client):
+    own_task = client.post(
+        "/api/v1/tasks", json={"title": "Private task for owner"}
+    ).json()
+    assert own_task["user_id"] > 0
+
+    registration = client.post(
+        "/api/v1/auth/register",
+        json={"email": "second-user@example.com", "password": "another-secure-password"},
+    )
+    assert registration.status_code == 201
+
+    second_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "second-user@example.com", "password": "another-secure-password"},
+    )
+    assert second_login.status_code == 200
+    second_token = second_login.json()["access_token"]
+
+    client.headers["Authorization"] = f"Bearer {second_token}"
+    second_task = client.post(
+        "/api/v1/tasks", json={"title": "Private task for second user"}
+    ).json()
+
+    assert second_task["user_id"] != own_task["user_id"]
+    own_list_for_second_user = client.get("/api/v1/tasks").json()
+    assert own_list_for_second_user["total"] == 1
+    assert [item["id"] for item in own_list_for_second_user["items"]] == [
+        second_task["id"]
+    ]
+
+    assert client.get(f"/api/v1/tasks/{own_task['id']}").status_code == 404
+    assert client.patch(
+        f"/api/v1/tasks/{own_task['id']}", json={"title": "Unauthorized change"}
+    ).status_code == 404
+    assert client.delete(f"/api/v1/tasks/{own_task['id']}").status_code == 404
+
+    # Switching back to the owner proves that failed cross-account operations
+    # did not modify or delete the original record.
+    owner_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "owner@example.com", "password": "correct-horse-battery"},
+    )
+    assert owner_login.status_code == 200
+    client.headers["Authorization"] = f"Bearer {owner_login.json()['access_token']}"
+
+    still_private = client.get(f"/api/v1/tasks/{own_task['id']}")
+    assert still_private.status_code == 200
+    assert still_private.json()["title"] == "Private task for owner"
+
+
+def test_task_creation_cannot_override_authenticated_owner(client):
+    registration = client.post(
+        "/api/v1/auth/register",
+        json={"email": "second-owner@example.com", "password": "another-secure-password"},
+    )
+    assert registration.status_code == 201
+
+    response = client.post(
+        "/api/v1/tasks",
+        json={"title": "Attempted owner spoofing", "user_id": registration.json()["id"]},
+    )
+
+    assert response.status_code == 422
