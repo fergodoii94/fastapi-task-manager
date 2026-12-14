@@ -151,6 +151,9 @@ Base path: `/api/v1`
 | GET | `/auth/me` | Yes | Get current user |
 | POST | `/tasks` | Yes | Create an owned task (201) |
 | GET | `/tasks?page=1&page_size=10&status=pending` | Yes | List own tasks |
+| GET | `/health` | No | Liveness probe (API process) |
+| GET | `/health/live` | No | Explicit liveness probe |
+| GET | `/health/ready` | No | Readiness probe (checks database connectivity; returns 503 when unavailable) |
 | GET | `/tasks/{id}` | Yes | Retrieve an owned task |
 | PATCH | `/tasks/{id}` | Yes | Update an owned task |
 | DELETE | `/tasks/{id}` | Yes | Delete an owned task (204) |
