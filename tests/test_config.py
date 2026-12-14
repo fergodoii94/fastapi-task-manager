@@ -58,3 +58,15 @@ def test_production_rejects_padded_development_secret():
             app_env="production",
             auth_secret_key=f" {DEVELOPMENT_AUTH_SECRET} ",
         )
+
+
+def test_auth_secret_length_is_checked_after_whitespace_normalization():
+    with pytest.raises(ValidationError, match="32 non-whitespace characters"):
+        Settings(_env_file=None, auth_secret_key="a" + " " * 31)
+
+
+def test_auth_secret_is_trimmed_but_keeps_required_length():
+    secret = " " + "a" * 32 + " "
+    settings = Settings(_env_file=None, auth_secret_key=secret)
+
+    assert settings.auth_secret_key == "a" * 32
